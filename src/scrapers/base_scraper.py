@@ -6,7 +6,7 @@ from models import Deal
 TECH_KEYWORDS = {
     # PC & Laptops
     "laptop", "notebook", "macbook", "desktop", "pc", "motherboard", "processor", "cpu", "gpu", "graphics card",
-    "ram", "ddr4", "ddr5", "ssd", "nvme", "hdd", "hard drive", "power supply", "psu", "cabinet", "cooler",
+    "ram", "ddr4", "ddr5", "ssd", "nvme", "hdd", "hard drive", "power supply", "psu", "pc case", "pc cabinet", "cooler",
     # Peripherals & Accessories
     "keyboard", "mouse", "headset", "headphones", "earphones", "earbuds", "airpods", "monitor", "display",
     "webcam", "microphone", "speaker", "soundbar", "docking station", "usb hub", "pendrive", "sd card",
@@ -21,16 +21,50 @@ TECH_KEYWORDS = {
     "camera", "dslr", "action cam", "gopro", "drone", "gimbal", "tripod", "lens"
 }
 
-# Strict exclusion keywords (Groceries, Food, Clothing, Home/Kitchen non-tech, Beauty, etc.)
+# Strict exclusion keywords (Groceries, Food, Clothing, Home/Kitchen non-tech, Beauty,
+# Bags, Furniture, Stationery, Jewellery, Sports, etc.)
 GROCERY_AND_NON_TECH_KEYWORDS = {
-    "grocery", "groceries", "supermarket", "food", "snack", "snack", "oil", "ghee", "rice", "dal", "flour",
+    # Groceries & Food
+    "grocery", "groceries", "supermarket", "food", "snack", "oil", "ghee", "rice", "dal", "flour",
     "atta", "wheat", "biscuit", "cookie", "chocolate", "candy", "tea", "coffee", "beverage", "juice", "drink",
     "milk", "dairy", "cheese", "butter", "spices", "masala", "sauce", "ketchup", "pickle", "noodle", "pasta",
+    # Beauty & Personal Care
     "soap", "shampoo", "conditioner", "wash", "lotion", "cream", "laundry", "detergent", "cleaner", "diaper",
-    "toothpaste", "toothbrush", "perfume", "deodorant", "makeup", "lipstick", "towel", "bedsheet", "curtain",
+    "toothpaste", "toothbrush", "perfume", "deodorant", "makeup", "lipstick", "cosmetic", "facewash",
+    "moisturizer", "serum", "sunscreen", "hair dryer", "straightener", "trimmer", "grooming",
+    # Clothing & Fashion
     "shirt", "t-shirt", "tshirt", "pant", "jeans", "trouser", "dress", "saree", "kurti", "shoe", "sneaker",
     "sandal", "slipper", "sock", "underwear", "bra", "brief", "jacket", "coat", "sweater", "hoodie",
-    "cookware", "pan", "tawa", "cooker", "bottle", "flask", "mop", "broom", "dustbin", "pillow", "mattress"
+    "legging", "shorts", "skirt", "garment", "apparel", "fashion", "clothing", "footwear", "boot",
+    # Bags, Luggage & Wallets
+    "bag", "backpack", "rucksack", "sling bag", "handbag", "purse", "wallet", "clutch", "tote",
+    "luggage", "suitcase", "trolley", "duffel", "pouch", "sleeve", "fanny pack",
+    # Jewellery & Accessories
+    "jewellery", "jewelry", "necklace", "bracelet", "bangle", "earring", "ring", "pendant", "chain",
+    "sunglasses", "spectacles", "belt", "cap", "hat", "scarf", "glove", "tie", "cufflink",
+    # Furniture & Home Decor
+    "furniture", "sofa", "couch", "chair", "desk", "table", "bookshelf", "shelf", "rack", "wardrobe",
+    "almirah", "drawer", "bean bag", "rug", "carpet", "curtain", "bedsheet", "towel",
+    "pillow", "mattress", "cushion", "blanket", "comforter", "vase", "planter", "candle", "frame",
+    "painting", "wallpaper", "mirror", "clock", "lamp", "lantern", "decor", "decoration",
+    # Kitchen & Household
+    "cookware", "pan", "tawa", "cooker", "bottle", "flask", "mop", "broom", "dustbin",
+    "utensil", "plate", "bowl", "cup", "mug", "spoon", "fork", "knife", "chopping",
+    "container", "basket", "bucket", "iron box", "sewing",
+    # Sports & Fitness (non-electronic)
+    "cricket", "bat", "ball", "football", "basketball", "badminton", "racquet", "racket",
+    "yoga", "mat", "dumbbell", "gym", "treadmill", "bicycle", "cycle", "skate",
+    "swimming", "goggles", "helmet",
+    # Toys & Stationery
+    "toy", "doll", "puzzle", "lego", "board game", "stuffed", "plush",
+    "pen", "pencil", "marker", "eraser", "stapler", "stationery", "diary",
+    "ruler", "glue", "tape", "scissors", "crayon", "sketch",
+    # Books & Media (non-digital)
+    "book", "novel", "textbook", "magazine", "comic", "calendar",
+    # Baby & Pet
+    "stroller", "pram", "crib", "car seat", "pet food", "dog", "cat",
+    # Umbrella & Misc
+    "umbrella", "raincoat", "thermos", "lunchbox", "tiffin"
 }
 
 class BaseScraper:

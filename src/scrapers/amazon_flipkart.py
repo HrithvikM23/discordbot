@@ -17,6 +17,16 @@ class AmazonFlipkartScraper(BaseScraper):
         ("All Deals", "https://www.desidime.com/deals")
     ]
 
+    # Amazon/Flipkart physical products are never truly "free" or 99%+ off.
+    # Cap computed discounts to reject clickbait/scraping noise.
+    MAX_REALISTIC_DISCOUNT = 95.0
+    # Minimum deal price for physical products (in ₹). Anything below this is
+    # almost certainly a scraping artifact (vote count, timestamp, etc.).
+    MIN_DEAL_PRICE = 99.0
+    # Minimum original price — reject suspiciously low "original" prices that
+    # are clearly not real product MRPs.
+    MIN_ORIGINAL_PRICE = 500.0
+
     async def fetch_deals(self, min_discount: float = 80.0) -> List[Deal]:
         deals = []
         seen_ids = set()
@@ -80,7 +90,7 @@ class AmazonFlipkartScraper(BaseScraper):
                 if not self.is_tech_related(raw_title, container_text):
                     continue
 
-                # Extract Discount Percentage
+                # Extract Discount Percentage (from explicit text like "80% off")
                 discount_pct = self._extract_discount_percent(raw_title, container_text)
 
                 # Extract Prices
@@ -88,9 +98,42 @@ class AmazonFlipkartScraper(BaseScraper):
                 orig_price = prices.get("original", "N/A")
                 deal_price = prices.get("deal", "N/A")
 
-                # If discount percentage wasn't explicitly stated in text but we have prices
-                if discount_pct == 0.0 and prices["original_num"] > 0 and prices["deal_num"] > 0:
-                    discount_pct = round(((prices["original_num"] - prices["deal_num"]) / prices["original_num"]) * 100.0, 1)
+                # --- PRICE SANITY VALIDATION ---
+                orig_num = prices["original_num"]
+                deal_num = prices["deal_num"]
+
+                # If we extracted prices, validate they make sense
+                if orig_num > 0 and deal_num > 0:
+                    # Deal price must be less than original price
+                    if deal_num >= orig_num:
+                        orig_num = 0.0
+                        deal_num = 0.0
+                        orig_price = "N/A"
+                        deal_price = "N/A"
+                    # Original price must be realistic for an electronics product
+                    elif orig_num < self.MIN_ORIGINAL_PRICE:
+                        orig_num = 0.0
+                        deal_num = 0.0
+                        orig_price = "N/A"
+                        deal_price = "N/A"
+
+                # Deal price must meet minimum threshold for physical products
+                if 0 < deal_num < self.MIN_DEAL_PRICE:
+                    logger.debug(f"Skipping deal '{raw_title}': deal price ₹{deal_num} below minimum ₹{self.MIN_DEAL_PRICE}")
+                    continue
+
+                # Compute discount from prices ONLY if both prices are valid
+                if discount_pct == 0.0 and orig_num > 0 and deal_num > 0:
+                    discount_pct = round(((orig_num - deal_num) / orig_num) * 100.0, 1)
+
+                # Cap unrealistic discounts — Amazon/Flipkart never give 95%+ on electronics
+                if discount_pct > self.MAX_REALISTIC_DISCOUNT:
+                    logger.debug(f"Skipping deal '{raw_title}': discount {discount_pct}% exceeds realistic cap {self.MAX_REALISTIC_DISCOUNT}%")
+                    continue
+
+                # Reject deals where we have NO discount info at all
+                if discount_pct == 0.0:
+                    continue
 
                 # Filter by min_discount requirement
                 if discount_pct < min_discount:
@@ -116,6 +159,9 @@ class AmazonFlipkartScraper(BaseScraper):
                 clean_title = re.sub(r'^(?:\d+\s*)?(?:\[(?:Amazon|Flipkart)\]\s*)?', '', raw_title, flags=re.IGNORECASE)
                 clean_title = self.clean_text(clean_title)
 
+                # Determine is_free correctly (though physical products should never be free)
+                is_free = deal_num == 0.0 and discount_pct >= 100.0
+
                 deal = Deal(
                     id=deal_id,
                     title=clean_title,
@@ -127,7 +173,7 @@ class AmazonFlipkartScraper(BaseScraper):
                     image_url=image_url,
                     category="Tech & Electronics",
                     description=f"🔥 {discount_pct}% OFF Tech Deal on {store}!",
-                    is_free=False
+                    is_free=is_free
                 )
                 deals.append(deal)
 
@@ -152,33 +198,45 @@ class AmazonFlipkartScraper(BaseScraper):
         combined = f"{title} {text}"
         res = {"original": "N/A", "deal": "N/A", "original_num": 0.0, "deal_num": 0.0}
 
-        mrp_match = re.search(r'(?:mrp|was|original)[:\s]*(?:₹|Rs\.?)?\s*([\d,]+)', combined, re.IGNORECASE)
-        deal_match = re.search(r'(?:at|for|now|price)[:\s]*(?:₹|Rs\.?)?\s*([\d,]+)', combined, re.IGNORECASE)
+        # Try explicit labeled prices first ("MRP: ₹34,990", "Price: ₹4,999")
+        mrp_match = re.search(r'(?:mrp|was|original|m\.?r\.?p\.?)[:\s]*(?:₹|Rs\.?)\s*([\d,]+)', combined, re.IGNORECASE)
+        deal_match = re.search(r'(?:at|for|now|price|@)[:\s]*(?:₹|Rs\.?)\s*([\d,]+)', combined, re.IGNORECASE)
 
         if mrp_match:
             try:
                 orig_val = float(mrp_match.group(1).replace(',', ''))
-                res["original_num"] = orig_val
-                res["original"] = f"₹{orig_val:,.0f}"
+                # Only accept as original price if it looks like a real product price
+                if orig_val >= self.MIN_ORIGINAL_PRICE:
+                    res["original_num"] = orig_val
+                    res["original"] = f"₹{orig_val:,.0f}"
             except ValueError:
                 pass
 
         if deal_match:
             try:
                 deal_val = float(deal_match.group(1).replace(',', ''))
-                res["deal_num"] = deal_val
-                res["deal"] = f"₹{deal_val:,.0f}"
+                # Only accept as deal price if it looks like a real price, not a
+                # page-noise number (vote count, comment count, timestamp, etc.)
+                if deal_val >= self.MIN_DEAL_PRICE:
+                    res["deal_num"] = deal_val
+                    res["deal"] = f"₹{deal_val:,.0f}"
             except ValueError:
                 pass
 
+        # Fallback: find all currency-prefixed amounts and pick the two most
+        # plausible ones. Filter out tiny numbers that are clearly page noise.
         if res["deal_num"] == 0.0:
-            amounts = [float(x.replace(',', '')) for x in re.findall(r'(?:₹|Rs\.?)\s*([\d,]+)', combined, re.IGNORECASE)]
+            raw_amounts = [float(x.replace(',', '')) for x in re.findall(r'(?:₹|Rs\.?)\s*([\d,]+)', combined, re.IGNORECASE)]
+            # Filter out noise: keep only amounts that look like real product prices
+            amounts = [a for a in raw_amounts if a >= self.MIN_DEAL_PRICE]
             if len(amounts) >= 2:
-                sorted_amounts = sorted(amounts)
-                res["deal_num"] = sorted_amounts[0]
-                res["original_num"] = sorted_amounts[-1]
-                res["deal"] = f"₹{sorted_amounts[0]:,.0f}"
-                res["original"] = f"₹{sorted_amounts[-1]:,.0f}"
+                sorted_amounts = sorted(set(amounts))
+                # Only use if the highest price is a plausible MRP
+                if sorted_amounts[-1] >= self.MIN_ORIGINAL_PRICE:
+                    res["deal_num"] = sorted_amounts[0]
+                    res["original_num"] = sorted_amounts[-1]
+                    res["deal"] = f"₹{sorted_amounts[0]:,.0f}"
+                    res["original"] = f"₹{sorted_amounts[-1]:,.0f}"
             elif len(amounts) == 1:
                 res["deal_num"] = amounts[0]
                 res["deal"] = f"₹{amounts[0]:,.0f}"
