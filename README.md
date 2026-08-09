@@ -1,37 +1,37 @@
-# 🏷️ Discord Deal Bot
+# Discord Deal Bot
 
-A powerful, automated Discord bot that tracks, formats, and posts massive discounts and free games from major Indian tech retailers and top PC gaming platforms directly to your Discord server in Indian Rupees (`₹`).
+A automated Discord bot designed to track, format, and post discounts and free games from major Indian tech retailers and PC gaming platforms directly to your Discord server in Indian Rupees (INR / ₹).
 
 ---
 
-## 🔥 Features
+## Features
 
-- ⚡ **Automated Scanning**: Scans all supported stores every 5 minutes for new deal drops.
-- 🛍️ **Supported Indian Tech & Electronics Retailers**:
-  - **Amazon India** & **Flipkart**
-  - **Croma** & **Reliance Digital**
-  - **Tata CLIQ Electronics**
-  - **MDComputers**, **Vedant Computers**, & **PrimeABGB** (Custom PC parts, GPUs & CPUs)
-- 🎮 **Supported PC Gaming Platforms**:
+- **Automated Scanning**: Scans all supported stores every 5 minutes for new deal drops.
+- **Supported Indian Tech & Electronics Retailers**:
+  - Amazon India & Flipkart
+  - Croma & Reliance Digital
+  - Tata CLIQ Electronics
+  - MDComputers, Vedant Computers, & PrimeABGB (Custom PC parts, GPUs & CPUs)
+- **Supported PC Gaming Platforms**:
   - **Steam**: Official Steam India regional pricing (`cc=in`)
   - **Epic Games Store**: Official 100% OFF weekly free game giveaways
   - **GOG**: DRM-Free PC game deals & specials
-- 🎯 **Direct Product Links**: "Get Deal" buttons redirect users straight to the retailer's product page.
-- 🎯 **Tech & Electronics Filtering**: 100+ keyword exclusion filters eliminate groceries, apparel, bags, and non-tech clutter.
-- 🎯 **DOM-Based Price Accuracy**: Extracts prices directly from DOM elements to prevent coupon description text from breaking discount calculations.
-- 💰 **Native INR Pricing**: All prices are formatted in Indian Rupees (`₹`).
-- 📌 **Default Channel Fallback**: Automatically targets channel `1535767094724141086` out-of-the-box.
-- 🔄 **Deduplication**: Remembers posted deal IDs in an SQLite database to avoid duplicate notifications.
+- **Direct Product Links**: "Get Deal" buttons redirect users directly to the retailer product page.
+- **Tech & Electronics Filtering**: 100+ keyword exclusion filters eliminate groceries, apparel, bags, and non-tech clutter.
+- **DOM-Based Price Accuracy**: Extracts prices directly from DOM elements to prevent coupon text from corrupting price calculations.
+- **Native INR Pricing**: All prices are formatted in Indian Rupees (INR / ₹).
+- **Default Channel Fallback**: Automatically targets channel `1535767094724141086` out-of-the-box.
+- **Deduplication**: Remembers posted deal IDs in an SQLite database to avoid duplicate notifications.
 
 ---
 
-## 📜 Command Reference
+## Command Reference
 
 All commands use the `$` prefix:
 
 | Command | Description |
 | :--- | :--- |
-| `$help` | Displays the interactive user guide and command list. |
+| `$help` | Displays the user guide and command list. |
 | `$setchannel [#channel]` | Sets the target text channel for deal notifications in the server. |
 | `$getchannel` | Views currently configured deal channel and minimum discount threshold. |
 | `$setdiscount [percent]` | Sets custom minimum discount threshold (e.g. `$setdiscount 50` or `$setdiscount 80`). |
@@ -41,10 +41,10 @@ All commands use the `$` prefix:
 
 ---
 
-## 💻 Local Setup & Installation
+## Local Setup & Installation
 
 ### Prerequisites
-- **Python 3.10** or higher
+- Python 3.10 or higher
 - A Discord Bot Token (from the [Discord Developer Portal](https://discord.com/developers/applications))
 
 ### Setup Instructions
@@ -73,16 +73,16 @@ All commands use the `$` prefix:
 
 ---
 
-## ☁️ Deployment (Orihost / Pterodactyl)
+## Deployment (Orihost / Pterodactyl)
 
-When deploying on **Orihost** or Pterodactyl-based panels:
+When deploying on Orihost or Pterodactyl-based panels:
 1. Set `PY_FILE` to `src/bot.py` or set start command to `python src/bot.py`.
-2. Add `DISCORD_TOKEN` in the server **Environment Variables** tab.
+2. Add `DISCORD_TOKEN` in the server Environment Variables tab.
 3. `REQUIREMENTS_FILE` should point to `requirements.txt`.
 
 ---
 
-## 📁 Repository Structure
+## Repository Structure
 
 ```text
 discordbot/
@@ -108,6 +108,6 @@ discordbot/
 
 ---
 
-## 📄 License
+## License
 
 Distributed under the MIT License.

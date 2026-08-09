@@ -46,7 +46,6 @@ def create_deal_embed(deal: Deal) -> discord.Embed:
     - Category & Store metadata
     """
     color = STORE_COLORS.get(deal.store, discord.Color.blurple())
-    emoji = STORE_EMOJIS.get(deal.store, "🏷️")
 
     # Format discount badge
     if deal.is_free or deal.discount_percent >= 100.0:
@@ -55,7 +54,7 @@ def create_deal_embed(deal: Deal) -> discord.Embed:
         disc_val = f"{float(deal.discount_percent):.0f}"
         badge = f"{disc_val}% OFF"
 
-    title_text = f"{deal.store}: {deal.title}" if not emoji else f"{deal.title}"
+    title_text = deal.title
 
     embed = discord.Embed(
         title=title_text,

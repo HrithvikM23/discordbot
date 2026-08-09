@@ -238,7 +238,7 @@ class AmazonFlipkartScraper(BaseScraper):
                     discount_percent=discount_pct,
                     image_url=image_url,
                     category="Tech & Electronics",
-                    description=f"🔥 {discount_pct}% OFF Tech Deal on {store}!",
+                    description=f"{discount_pct:.0f}% OFF Tech Deal on {store}.",
                     is_free=is_free
                 )
                 deals.append(deal)

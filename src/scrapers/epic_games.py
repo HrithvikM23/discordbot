@@ -55,7 +55,7 @@ class EpicGamesScraper(BaseScraper):
                                     discount_percent=100.0,
                                     image_url=image_url,
                                     category="Gaming",
-                                    description=f"🎁 Official Epic Games Free Game! Expires: {end_date or 'Limited Time'}",
+                                    description=f"Official Epic Games Free Game. Expires: {end_date or 'Limited Time'}",
                                     is_free=True,
                                     expires_at=end_date
                                 )
