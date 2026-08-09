@@ -36,12 +36,14 @@ class GogScraper(BaseScraper):
                                             continue
                                         seen_ids.add(item_id)
 
+                                        worth_inr = self.convert_usd_to_inr(worth)
+
                                         deal = Deal(
                                             id=item_id,
                                             title=self.clean_text(title),
                                             store="GOG",
                                             url=giveaway_url or "https://www.gog.com/",
-                                            original_price=worth if worth != "N/A" else "₹0",
+                                            original_price=worth_inr if worth_inr != "N/A" else "₹0",
                                             deal_price="FREE (100% OFF)",
                                             discount_percent=100.0,
                                             image_url=image_url,
@@ -86,13 +88,16 @@ class GogScraper(BaseScraper):
                                         except (ValueError, TypeError):
                                             is_free = False
 
+                                        orig_inr = self.convert_usd_to_inr(norm_price)
+                                        deal_inr = "FREE" if is_free else self.convert_usd_to_inr(sale_price)
+
                                         deal = Deal(
                                             id=item_id,
                                             title=self.clean_text(title),
                                             store="GOG",
                                             url=url,
-                                            original_price=f"${norm_price}",
-                                            deal_price="FREE" if is_free else f"${sale_price}",
+                                            original_price=orig_inr,
+                                            deal_price=deal_inr,
                                             discount_percent=round(savings, 1),
                                             image_url=thumb,
                                             category="Gaming",

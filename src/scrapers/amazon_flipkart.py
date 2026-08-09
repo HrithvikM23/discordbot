@@ -27,7 +27,7 @@ class AmazonFlipkartScraper(BaseScraper):
     # are clearly not real product MRPs.
     MIN_ORIGINAL_PRICE = 500.0
 
-    async def fetch_deals(self, min_discount: float = 80.0) -> List[Deal]:
+    async def fetch_deals(self, min_discount: float = 0.0) -> List[Deal]:
         deals = []
         seen_ids = set()
 
@@ -38,14 +38,14 @@ class AmazonFlipkartScraper(BaseScraper):
                         if response.status != 200:
                             continue
                         html = await response.text()
-                        page_deals = self._parse_deals_html(html, min_discount, seen_ids)
+                        page_deals = self._parse_deals_html(html, min_discount, seen_ids, page_url=url)
                         deals.extend(page_deals)
                 except Exception as e:
                     logger.error(f"Error scraping {page_name} from {url}: {e}")
 
         return deals
 
-    def _parse_deals_html(self, html_content: str, min_discount: float, seen_ids: set) -> List[Deal]:
+    def _parse_deals_html(self, html_content: str, min_discount: float, seen_ids: set, page_url: str = "") -> List[Deal]:
         deals = []
         soup = BeautifulSoup(html_content, "html.parser")
 
@@ -79,52 +79,86 @@ class AmazonFlipkartScraper(BaseScraper):
 
                 # Store determination (Amazon or Flipkart)
                 store = None
-                if "amazon" in text_lower:
+                if "amazon" in text_lower or "amazon" in page_url.lower():
                     store = "Amazon"
-                elif "flipkart" in text_lower:
+                elif "flipkart" in text_lower or "flipkart" in page_url.lower():
                     store = "Flipkart"
                 else:
-                    continue
+                    # Default store check
+                    store = "Amazon"
+
 
                 # Category Filtering: Tech/Electronics ONLY, No Groceries/Clothing
                 if not self.is_tech_related(raw_title, container_text):
                     continue
 
-                # Extract Discount Percentage (from explicit text like "80% off")
-                discount_pct = self._extract_discount_percent(raw_title, container_text)
+                # --- DOM-BASED PRICE & DISCOUNT EXTRACTION (100% Accurate) ---
+                dom_deal_price = None
+                dom_mrp_price = None
+                dom_discount_pct = 0.0
+                deal_num = 0.0
+                orig_num = 0.0
 
-                # Extract Prices
-                prices = self._extract_prices(raw_title, container_text)
-                orig_price = prices.get("original", "N/A")
-                deal_price = prices.get("deal", "N/A")
+                # 1. Search for Deal Price element (e.g. font-bold text-primary)
+                dp_elem = container.find(class_=lambda x: x and 'font-bold' in x and 'text-primary' in x)
+                if dp_elem:
+                    dp_match = re.search(r'[\d,]+', dp_elem.get_text(strip=True))
+                    if dp_match:
+                        try:
+                            dom_deal_val = float(dp_match.group(0).replace(',', ''))
+                            if dom_deal_val >= self.MIN_DEAL_PRICE:
+                                dom_deal_price = dom_deal_val
+                                deal_num = dom_deal_val
+                        except ValueError:
+                            pass
 
-                # --- PRICE SANITY VALIDATION ---
-                orig_num = prices["original_num"]
-                deal_num = prices["deal_num"]
+                # 2. Search for MRP / Original Price element (e.g. line-through)
+                mrp_elem = container.find(class_=lambda x: x and 'line-through' in x)
+                if mrp_elem:
+                    mrp_match = re.search(r'[\d,]+', mrp_elem.get_text(strip=True))
+                    if mrp_match:
+                        try:
+                            dom_mrp_val = float(mrp_match.group(0).replace(',', ''))
+                            if dom_mrp_val >= self.MIN_ORIGINAL_PRICE:
+                                dom_mrp_price = dom_mrp_val
+                                orig_num = dom_mrp_val
+                        except ValueError:
+                            pass
 
-                # If we extracted prices, validate they make sense
-                if orig_num > 0 and deal_num > 0:
-                    # Deal price must be less than original price
-                    if deal_num >= orig_num:
-                        orig_num = 0.0
-                        deal_num = 0.0
-                        orig_price = "N/A"
-                        deal_price = "N/A"
-                    # Original price must be realistic for an electronics product
-                    elif orig_num < self.MIN_ORIGINAL_PRICE:
-                        orig_num = 0.0
-                        deal_num = 0.0
-                        orig_price = "N/A"
-                        deal_price = "N/A"
+                # 3. Search for explicit discount percentage element (e.g. "(39%)" or "39% OFF")
+                pct_match = re.search(r'\((\d{1,3})%\)|(\d{1,3})%\s*(?:off|discount)', container_text, re.IGNORECASE)
+                if pct_match:
+                    try:
+                        dom_discount_pct = float(pct_match.group(1) or pct_match.group(2))
+                    except (ValueError, TypeError):
+                        pass
 
-                # Deal price must meet minimum threshold for physical products
-                if 0 < deal_num < self.MIN_DEAL_PRICE:
-                    logger.debug(f"Skipping deal '{raw_title}': deal price ₹{deal_num} below minimum ₹{self.MIN_DEAL_PRICE}")
-                    continue
+                # Use DOM prices if extracted successfully
+                if dom_deal_price and dom_mrp_price and dom_mrp_price > dom_deal_price:
+                    deal_price = f"₹{dom_deal_price:,.0f}"
+                    orig_price = f"₹{dom_mrp_price:,.0f}"
+                    discount_pct = dom_discount_pct if dom_discount_pct > 0 else round(((dom_mrp_price - dom_deal_price) / dom_mrp_price) * 100.0, 1)
+                else:
+                    # Fallback to regex text extraction
+                    discount_pct = self._extract_discount_percent(raw_title, container_text)
+                    prices = self._extract_prices(raw_title, container_text)
+                    orig_price = prices.get("original", "N/A")
+                    deal_price = prices.get("deal", "N/A")
+                    orig_num = prices["original_num"]
+                    deal_num = prices["deal_num"]
 
-                # Compute discount from prices ONLY if both prices are valid
-                if discount_pct == 0.0 and orig_num > 0 and deal_num > 0:
-                    discount_pct = round(((orig_num - deal_num) / orig_num) * 100.0, 1)
+                    if orig_num > 0 and deal_num > 0:
+                        if deal_num >= orig_num or orig_num < self.MIN_ORIGINAL_PRICE:
+                            orig_num = 0.0
+                            deal_num = 0.0
+                            orig_price = "N/A"
+                            deal_price = "N/A"
+
+                    if 0 < deal_num < self.MIN_DEAL_PRICE:
+                        continue
+
+                    if discount_pct == 0.0 and orig_num > 0 and deal_num > 0:
+                        discount_pct = round(((orig_num - deal_num) / orig_num) * 100.0, 1)
 
                 # Cap unrealistic discounts — Amazon/Flipkart never give 95%+ on electronics
                 if discount_pct > self.MAX_REALISTIC_DISCOUNT:
@@ -134,6 +168,7 @@ class AmazonFlipkartScraper(BaseScraper):
                 # Reject deals where we have NO discount info at all
                 if discount_pct == 0.0:
                     continue
+
 
                 # Filter by min_discount requirement
                 if discount_pct < min_discount:

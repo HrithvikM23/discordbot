@@ -6,6 +6,8 @@ from datetime import datetime, timedelta
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "deals.db")
 
+DEFAULT_CHANNEL_ID = 1535767094724141086
+
 class Database:
     def __init__(self, db_path: str = DB_PATH):
         self.db_path = db_path
@@ -61,18 +63,18 @@ class Database:
             cursor = conn.cursor()
             cursor.execute("SELECT channel_id FROM guild_settings WHERE guild_id = ?", (guild_id,))
             row = cursor.fetchone()
-            return row[0] if row else None
+            return row[0] if (row and row[0]) else DEFAULT_CHANNEL_ID
 
     def set_min_discount(self, guild_id: int, min_discount: float):
         with self._get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("""
                 INSERT INTO guild_settings (guild_id, channel_id, min_discount, updated_at)
-                VALUES (?, NULL, ?, CURRENT_TIMESTAMP)
+                VALUES (?, ?, ?, CURRENT_TIMESTAMP)
                 ON CONFLICT(guild_id) DO UPDATE SET
                     min_discount = excluded.min_discount,
                     updated_at = CURRENT_TIMESTAMP
-            """, (guild_id, min_discount))
+            """, (guild_id, DEFAULT_CHANNEL_ID, min_discount))
 
     def get_guild_settings(self, guild_id: int) -> Dict[str, Any]:
         with self._get_connection() as conn:
@@ -81,11 +83,11 @@ class Database:
             row = cursor.fetchone()
             if row:
                 return {
-                    "channel_id": row[0],
+                    "channel_id": row[0] if row[0] else DEFAULT_CHANNEL_ID,
                     "min_discount": row[1] if row[1] is not None else 80.0,
                     "tech_only": bool(row[2])
                 }
-            return {"channel_id": None, "min_discount": 80.0, "tech_only": True}
+            return {"channel_id": DEFAULT_CHANNEL_ID, "min_discount": 80.0, "tech_only": True}
 
     def is_deal_posted(self, deal_id: str) -> bool:
         with self._get_connection() as conn:
@@ -106,7 +108,7 @@ class Database:
             cursor = conn.cursor()
             cursor.execute("SELECT guild_id, channel_id, min_discount, tech_only FROM guild_settings WHERE channel_id IS NOT NULL")
             rows = cursor.fetchall()
-            return [
+            channels = [
                 {
                     "guild_id": row[0],
                     "channel_id": row[1],
@@ -115,6 +117,16 @@ class Database:
                 }
                 for row in rows
             ]
+            # Ensure DEFAULT_CHANNEL_ID is included if not already present
+            existing_channel_ids = {ch["channel_id"] for ch in channels}
+            if DEFAULT_CHANNEL_ID not in existing_channel_ids:
+                channels.append({
+                    "guild_id": 0,
+                    "channel_id": DEFAULT_CHANNEL_ID,
+                    "min_discount": 80.0,
+                    "tech_only": True
+                })
+            return channels
 
     def get_posted_count(self) -> int:
         with self._get_connection() as conn:

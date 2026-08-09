@@ -107,6 +107,24 @@ class BaseScraper:
         except Exception:
             return 0.0
 
+    USD_TO_INR_RATE = 85.0
+
+    def convert_usd_to_inr(self, price_val) -> str:
+        """Converts USD price (float, int, or string like '$19.99') to formatted INR string like '₹1,699'."""
+        if price_val is None:
+            return "N/A"
+        price_str = str(price_val).strip()
+        if not price_str or price_str.upper() in ("N/A", "FREE", "₹0", "0"):
+            return "₹0" if price_str in ("0", "₹0") else price_str
+        try:
+            val = float(re.sub(r'[^\d.]', '', price_str))
+            if val == 0:
+                return "₹0"
+            inr_val = round(val * self.USD_TO_INR_RATE)
+            return f"₹{inr_val:,}"
+        except (ValueError, TypeError):
+            return price_str
+
     def clean_text(self, text: str) -> str:
         if not text:
             return ""

@@ -35,12 +35,14 @@ class EpicGamesScraper(BaseScraper):
                                     continue
                                 seen_ids.add(item_id)
 
+                                worth_inr = self.convert_usd_to_inr(worth)
+
                                 deal = Deal(
                                     id=item_id,
                                     title=self.clean_text(title),
                                     store="Epic Games",
                                     url=giveaway_url or "https://store.epicgames.com/free-games",
-                                    original_price=worth if worth != "N/A" else "₹0",
+                                    original_price=worth_inr if worth_inr != "N/A" else "₹0",
                                     deal_price="FREE (100% OFF)",
                                     discount_percent=100.0,
                                     image_url=image_url,
