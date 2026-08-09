@@ -14,6 +14,12 @@ class AmazonFlipkartScraper(BaseScraper):
         ("Electronics", "https://www.desidime.com/categories/electronics"),
         ("Amazon India", "https://www.desidime.com/stores/amazon-india"),
         ("Flipkart", "https://www.desidime.com/stores/flipkart"),
+        ("Croma", "https://www.desidime.com/stores/croma"),
+        ("Reliance Digital", "https://www.desidime.com/stores/reliance-digital"),
+        ("Tata CLIQ", "https://www.desidime.com/stores/tatacliq"),
+        ("MD Computers", "https://www.desidime.com/stores/md-computers"),
+        ("Vedant Computers", "https://www.desidime.com/stores/vedantcomputers"),
+        ("PrimeABGB", "https://www.desidime.com/stores/primeabgb"),
         ("All Deals", "https://www.desidime.com/deals")
     ]
 
@@ -76,15 +82,24 @@ class AmazonFlipkartScraper(BaseScraper):
 
                 container_text = container.get_text(" ", strip=True)
                 text_lower = f"{raw_title} {container_text}".lower()
+                url_lower = page_url.lower()
 
-                # Store determination (Amazon or Flipkart)
-                store = None
-                if "amazon" in text_lower or "amazon" in page_url.lower():
-                    store = "Amazon"
-                elif "flipkart" in text_lower or "flipkart" in page_url.lower():
+                # Store determination across Indian tech retailers
+                if "croma" in url_lower or "croma" in text_lower:
+                    store = "Croma"
+                elif "reliance" in url_lower or "reliance" in text_lower:
+                    store = "Reliance Digital"
+                elif "tatacliq" in url_lower or "tatacliq" in text_lower:
+                    store = "Tata CLIQ"
+                elif "md-computers" in url_lower or "mdcomputers" in url_lower or "md computers" in text_lower:
+                    store = "MD Computers"
+                elif "vedant" in url_lower or "vedant" in text_lower:
+                    store = "Vedant Computers"
+                elif "primeabgb" in url_lower or "primeabgb" in text_lower:
+                    store = "PrimeABGB"
+                elif "flipkart" in url_lower or "flipkart" in text_lower:
                     store = "Flipkart"
                 else:
-                    # Default store check
                     store = "Amazon"
 
 

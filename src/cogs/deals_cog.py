@@ -12,6 +12,7 @@ from scrapers.epic_games import EpicGamesScraper
 from scrapers.steam_games import SteamScraper
 from scrapers.amazon_flipkart import AmazonFlipkartScraper
 from scrapers.gog_games import GogScraper
+from scrapers.gaming_stores import GamingStoresScraper
 
 logger = logging.getLogger("DealsCog")
 
@@ -26,6 +27,7 @@ class DealsCog(commands.Cog):
         self.steam_scraper = SteamScraper()
         self.gog_scraper = GogScraper()
         self.af_scraper = AmazonFlipkartScraper()
+        self.gaming_stores_scraper = GamingStoresScraper()
         self.start_time = datetime.now(timezone.utc)
         self.check_deals_task.start()
 
@@ -46,7 +48,7 @@ class DealsCog(commands.Cog):
         await self.bot.wait_until_ready()
 
     async def _fetch_all_deals(self) -> List[Deal]:
-        """Fetches deals from Epic Games, Steam, and Amazon/Flipkart scrapers safely."""
+        """Fetches deals from Epic Games, Steam, Amazon/Flipkart, GOG, and Gaming Stores scrapers safely."""
         all_deals: List[Deal] = []
 
         try:
@@ -72,6 +74,12 @@ class DealsCog(commands.Cog):
             all_deals.extend(gog_deals)
         except Exception as e:
             logger.error(f"Error fetching GOG deals: {e}")
+
+        try:
+            gs_deals = await self.gaming_stores_scraper.fetch_deals()
+            all_deals.extend(gs_deals)
+        except Exception as e:
+            logger.error(f"Error fetching Gaming Stores deals: {e}")
 
         return all_deals
 

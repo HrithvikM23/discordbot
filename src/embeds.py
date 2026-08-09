@@ -4,11 +4,20 @@ from models import Deal
 
 # Distinct color themes for supported stores
 STORE_COLORS = {
-    "Amazon": discord.Color(0xFF9900),     # Amazon Orange (#FF9900)
-    "Flipkart": discord.Color(0x2874F0),   # Flipkart Blue (#2874F0)
-    "Epic Games": discord.Color(0x0078F2), # Epic Games Blue (#0078F2)
-    "Steam": discord.Color(0x66C0F4),      # Steam Light Blue (#66C0F4)
-    "GOG": discord.Color(0x8C33FF),        # GOG Purple
+    "Amazon": discord.Color(0xFF9900),           # Amazon Orange (#FF9900)
+    "Flipkart": discord.Color(0x2874F0),         # Flipkart Blue (#2874F0)
+    "Croma": discord.Color(0x00B5B5),            # Croma Teal
+    "Reliance Digital": discord.Color(0xE4252A), # Reliance Red
+    "Tata CLIQ": discord.Color(0xAF2B7D),        # Tata CLIQ Magenta
+    "MD Computers": discord.Color(0x1A2B4C),     # MD Computers Navy
+    "Vedant Computers": discord.Color(0xFF6600), # Vedant Orange
+    "PrimeABGB": discord.Color(0x008080),        # PrimeABGB Dark Teal
+    "Epic Games": discord.Color(0x0078F2),       # Epic Games Blue (#0078F2)
+    "Steam": discord.Color(0x66C0F4),            # Steam Light Blue (#66C0F4)
+    "GOG": discord.Color(0x8C33FF),              # GOG Purple
+    "Ubisoft": discord.Color(0x0070FF),          # Ubisoft Blue
+    "Itch.io": discord.Color(0xFA5C5C),           # Itch.io Coral
+    "Humble Bundle": discord.Color(0xCB272C),    # Humble Red
 }
 
 # Custom store emojis/icons removed for minimal look
