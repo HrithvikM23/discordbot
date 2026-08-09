@@ -25,8 +25,16 @@ class EpicGamesScraper(BaseScraper):
                         for item in data:
                             try:
                                 title = item.get("title", "").replace("(Epic Games) Giveaway", "").strip()
+                                title_lower = title.lower()
+                                if any(kw in title_lower for kw in {"code", "codes", "dlc", "pack", "loot", "item", "currency", "playtest", "skin", "add-on", "addon", "cosmetic", "beta", "key", "in-game", "reward"}):
+                                    continue
+
+                                giveaway_url = item.get("open_giveaway_url") or item.get("open_giveaway") or item.get("giveaway_url") or ""
+
+                                if self.is_f2p_or_generic_link(title, giveaway_url):
+                                    continue
+
                                 worth = item.get("worth", "N/A")
-                                giveaway_url = item.get("open_giveaway_url") or item.get("open_giveaway") or item.get("giveaway_url")
                                 image_url = item.get("image")
                                 end_date = item.get("end_date")
                                 item_id = f"epic_gp_{item.get('id', hashlib.md5(title.encode()).hexdigest()[:12])}"

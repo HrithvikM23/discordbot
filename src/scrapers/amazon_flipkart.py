@@ -72,8 +72,11 @@ class AmazonFlipkartScraper(BaseScraper):
                 if not a_tag:
                     continue
 
-                href = a_tag.get("href")
-                if not href or href in seen_ids:
+                raw_href = a_tag.get("href")
+                if not raw_href:
+                    continue
+                href_str = str(raw_href)
+                if href_str in seen_ids:
                     continue
 
                 raw_title = a_tag.get_text(strip=True) or container.get_text(" ", strip=True)
@@ -115,7 +118,7 @@ class AmazonFlipkartScraper(BaseScraper):
                 orig_num = 0.0
 
                 # 1. Search for Deal Price element (e.g. font-bold text-primary)
-                dp_elem = container.find(class_=lambda x: x and 'font-bold' in x and 'text-primary' in x)
+                dp_elem = container.find(class_=lambda x: bool(x and 'font-bold' in str(x) and 'text-primary' in str(x)))
                 if dp_elem:
                     dp_match = re.search(r'[\d,]+', dp_elem.get_text(strip=True))
                     if dp_match:
@@ -128,7 +131,7 @@ class AmazonFlipkartScraper(BaseScraper):
                             pass
 
                 # 2. Search for MRP / Original Price element (e.g. line-through)
-                mrp_elem = container.find(class_=lambda x: x and 'line-through' in x)
+                mrp_elem = container.find(class_=lambda x: bool(x and 'line-through' in str(x)))
                 if mrp_elem:
                     mrp_match = re.search(r'[\d,]+', mrp_elem.get_text(strip=True))
                     if mrp_match:
@@ -190,22 +193,35 @@ class AmazonFlipkartScraper(BaseScraper):
                     continue
 
                 # Extract Image
-                image_url = None
+                image_url: Optional[str] = None
                 img_tag = container.find("img")
                 if img_tag:
-                    image_url = img_tag.get("src") or img_tag.get("data-src") or img_tag.get("data-original")
+                    raw_img = img_tag.get("src") or img_tag.get("data-src") or img_tag.get("data-original")
+                    if raw_img:
+                        image_url = str(raw_img)
 
                 # Unique Deal ID
-                deal_id_match = re.search(r'-(\d+)$', href)
-                deal_id_str = deal_id_match.group(1) if deal_id_match else hashlib.md5(href.encode()).hexdigest()[:12]
+                deal_id_match = re.search(r'-(\d+)$', href_str)
+                deal_id_str = deal_id_match.group(1) if deal_id_match else hashlib.md5(href_str.encode()).hexdigest()[:12]
                 deal_id = f"{store.lower()}_{deal_id_str}"
 
                 if deal_id in seen_ids:
                     continue
-                seen_ids.add(href)
+                seen_ids.add(href_str)
                 seen_ids.add(deal_id)
 
-                deal_url = f"https://www.desidime.com{href}" if href.startswith('/') else href
+                # Use direct buy link (visit.desidime.com) if available so user goes straight to retailer product page
+                buy_now_tag = container.find("a", href=re.compile(r'visit\.desidime\.com'))
+                buy_now_href = buy_now_tag.get("href") if buy_now_tag else None
+                if buy_now_href:
+                    buy_url_str = str(buy_now_href)
+                    if buy_url_str.startswith('/'):
+                        deal_url = f"https://www.desidime.com{buy_url_str}"
+                    else:
+                        deal_url = buy_url_str
+                else:
+                    deal_url = f"https://www.desidime.com{href_str}" if href_str.startswith('/') else href_str
+
                 clean_title = re.sub(r'^(?:\d+\s*)?(?:\[(?:Amazon|Flipkart)\]\s*)?', '', raw_title, flags=re.IGNORECASE)
                 clean_title = self.clean_text(clean_title)
 

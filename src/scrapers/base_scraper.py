@@ -67,6 +67,23 @@ GROCERY_AND_NON_TECH_KEYWORDS = {
     "umbrella", "raincoat", "thermos", "lunchbox", "tiffin"
 }
 
+# Keywords and domain names of Free-to-Play games and generic developer promo sites to reject
+F2P_AND_GENERIC_GAME_KEYWORDS = {
+    "valorant", "genshin", "genshin impact", "league of legends", "overwatch",
+    "fortnite", "apex legends", "world of tanks", "war thunder", "paladins",
+    "roblox", "brawlhalla", "pubg", "rocket league", "fall guys", "counter-strike 2",
+    "cs:go", "dota 2", "destiny 2", "honkai", "star rail", "wuthering waves",
+    "free-to-play", "free to play", "f2p", "playtest", "beta test"
+}
+
+F2P_GENERIC_DOMAINS = {
+    "valorant.com", "playvalorant.com", "hoyoverse.com", "genshin.hoyoverse.com",
+    "leagueoflegends.com", "playoverwatch.com", "overwatch.blizzard.com", "fortnite.com",
+    "apexlegends.com", "worldoftanks.com", "warthunder.com", "paladins.com",
+    "roblox.com", "brawlhalla.com", "pubg.com", "rocketleague.com", "fallguys.com"
+}
+
+
 class BaseScraper:
     headers = {
         "User-Agent": (
@@ -77,6 +94,17 @@ class BaseScraper:
         "Accept-Language": "en-US,en;q=0.9",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
     }
+
+    def is_f2p_or_generic_link(self, title: str, url: str) -> bool:
+        """Determines if a deal is a Free-to-Play promo or generic developer website like valorant.com."""
+        text = f"{title or ''} {url or ''}".lower()
+        for kw in F2P_AND_GENERIC_GAME_KEYWORDS:
+            if kw in text:
+                return True
+        for domain in F2P_GENERIC_DOMAINS:
+            if domain in text:
+                return True
+        return False
 
     def is_tech_related(self, title: str, category: Optional[str] = None) -> bool:
         """Determines if the product is tech/electronics/gaming related based on keywords."""
