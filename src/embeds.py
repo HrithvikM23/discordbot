@@ -15,9 +15,6 @@ STORE_COLORS = {
     "Epic Games": discord.Color(0x0078F2),       # Epic Games Blue (#0078F2)
     "Steam": discord.Color(0x66C0F4),            # Steam Light Blue (#66C0F4)
     "GOG": discord.Color(0x8C33FF),              # GOG Purple
-    "Ubisoft": discord.Color(0x0070FF),          # Ubisoft Blue
-    "Itch.io": discord.Color(0xFA5C5C),           # Itch.io Coral
-    "Humble Bundle": discord.Color(0xCB272C),    # Humble Red
 }
 
 # Custom store emojis/icons removed for minimal look
